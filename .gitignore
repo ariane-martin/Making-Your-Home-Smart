@@ -1,9 +1,35 @@
+# PlatformIO
 .pio/
+**/.pio/
+
+# VS Code
 .vscode/
+**/.vscode/
+
+# ESP-IDF
 build/
+**/build/
 managed_components/
 dependencies.lock
+
+# Generated board configurations
+**/sdkconfig.*
+!**/sdkconfig.defaults
+
+# Credentials
+**/wifi_credentials.h
+.env
+**/.env
+**/mosquitto/passwd
+
+# Temporary files
 *.old
 *.bak
+
+# Python cache
+__pycache__/
+*.pyc
+
+# OS files
 .DS_Store
 Thumbs.db

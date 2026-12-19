@@ -11,11 +11,12 @@
 
 static void attn_on(void)
 {
-    appled_set(true);
+    appled_set(switch_get());
 }
+
 static void attn_off(void)
 {
-    appled_set(false);
+    appled_set(switch_get());
 }
 
 void app_main(void)

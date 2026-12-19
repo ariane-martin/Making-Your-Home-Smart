@@ -11,10 +11,10 @@
 
 #include <stdint.h>
 
+#include "esp_err.h"
 #include "esp_ble_mesh_defs.h"
 #include "esp_ble_mesh_config_model_api.h"
 #include "esp_ble_mesh_health_model_api.h"
-
 
 void appble_get_dev_uuid(uint8_t *dev_uuid);
 

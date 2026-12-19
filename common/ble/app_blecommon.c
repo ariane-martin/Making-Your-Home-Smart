@@ -8,6 +8,9 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
+#include "esp_log.h"
+#include "esp_system.h"
+
 #include "esp_bt.h"
 #include "esp_bt_main.h"
 #include "esp_bt_device.h"
@@ -91,17 +94,25 @@ void appble_provisioning_handler(esp_ble_mesh_prov_cb_event_t event,
     }
 }
 
-void appble_config_handler(esp_ble_mesh_cfg_server_cb_event_t event,
-                           esp_ble_mesh_cfg_server_cb_param_t *param)
+void appble_config_handler(
+    esp_ble_mesh_cfg_server_cb_event_t event,
+    esp_ble_mesh_cfg_server_cb_param_t *param)
 {
+    ESP_LOGI(TAG, "Config Server Event: %d", event);
+
     if (event == ESP_BLE_MESH_CFG_SERVER_STATE_CHANGE_EVT)
     {
+        ESP_LOGI(TAG, "Received Config Opcode: 0x%04X",
+                 param->ctx.recv_op);
+
         switch (param->ctx.recv_op)
         {
         case ESP_BLE_MESH_MODEL_OP_APP_KEY_ADD:
-            ESP_LOGI(TAG, "config: app key added");
+            ESP_LOGI(TAG, "Application Key added");
             break;
+
         default:
+            ESP_LOGI(TAG, "Other configuration operation received");
             break;
         }
     }

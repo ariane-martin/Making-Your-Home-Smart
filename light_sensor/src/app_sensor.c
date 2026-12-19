@@ -1,63 +1,66 @@
 
 #include "app_sensor.h"
 
-#include <stdio.h>
-#include <string.h>
+#include "driver/gpio.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "esp_log.h"
 
-
-bool light_level_low;
-static light_changed_f light_changed_cb;
-
-static tsl2561_t light_sensor;
-
 #define TAG "app.sensor"
+
+static bool light_level_low = false;
+static light_changed_f light_changed_cb = NULL;
 
 static void read_light(void *arg)
 {
-    uint32_t lux;
+    int previous_state = -1;
+
     while (1)
     {
-        vTaskDelay(1000 / portTICK_PERIOD_MS);
-        if (tsl2561_read_lux(&light_sensor, &lux) == ESP_OK)
+        int sensor_value = gpio_get_level(LIGHT_SENSOR_PIN);
+        bool is_dark = (sensor_value == DARK_LEVEL);
+
+        if (previous_state != (int)is_dark)
         {
-            ESP_LOGI(TAG, "Lux: %u\n", lux);
-            if (lux < LIGHT_THRESHOLD && !light_level_low)
+            light_level_low = is_dark;
+            previous_state = (int)is_dark;
+
+            ESP_LOGI(TAG, "%s - LDR=%d",
+                     is_dark ? "DARK" : "BRIGHT",
+                     sensor_value);
+
+            if (light_changed_cb != NULL)
             {
-                light_level_low = true;
-                if (light_changed_cb != NULL)
-                {
-                    light_changed_cb(light_level_low);
-                }
-            }
-            else if (lux > LIGHT_THRESHOLD && light_level_low)
-            {
-                light_level_low = false;
-                if (light_changed_cb != NULL)
-                {
-                    light_changed_cb(light_level_low);
-                }
+                light_changed_cb(is_dark);
             }
         }
+
+        vTaskDelay(pdMS_TO_TICKS(500));
     }
 }
 
-void init_hw(light_changed_f f)
+void init_hw(light_changed_f callback)
 {
-    light_changed_cb = f;
-    light_level_low = false;
+    light_changed_cb = callback;
 
-    i2cdev_init();
+    gpio_config_t io_conf = {
+        .pin_bit_mask = (1ULL << LIGHT_SENSOR_PIN),
+        .mode = GPIO_MODE_INPUT,
+        .pull_up_en = GPIO_PULLUP_DISABLE,
+        .pull_down_en = GPIO_PULLDOWN_DISABLE,
+        .intr_type = GPIO_INTR_DISABLE
+    };
 
-    memset(&light_sensor, 0, sizeof(tsl2561_t));
-    light_sensor.i2c_dev.timeout_ticks = 0xffff / portTICK_PERIOD_MS;
+    ESP_ERROR_CHECK(gpio_config(&io_conf));
 
-    tsl2561_init_desc(&light_sensor, LIGHT_ADDR, 0, LIGHT_SDA, LIGHT_SCL);
-    tsl2561_init(&light_sensor);
-
-    xTaskCreate(read_light, "light", 3 * configMINIMAL_STACK_SIZE, NULL, 5, NULL);
+    xTaskCreate(
+        read_light,
+        "light",
+        2048,
+        NULL,
+        5,
+        NULL
+    );
 }
 
 bool is_light_low(void)

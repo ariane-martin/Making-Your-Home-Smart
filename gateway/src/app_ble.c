@@ -1,5 +1,6 @@
 
 #include "app_ble.h"
+#include "app_web.h"
 
 #include "esp_log.h"
 #include "nvs_flash.h"
@@ -65,6 +66,8 @@ static esp_ble_mesh_prov_t provision = {
     .output_actions = 0,
 };
 
+static uint8_t switch_tid = 0;
+
 void appble_set_switch(bool onoff)
 {
     esp_ble_mesh_generic_client_set_state_t set = {0};
@@ -72,23 +75,34 @@ void appble_set_switch(bool onoff)
 
     common.opcode = ESP_BLE_MESH_MODEL_OP_GEN_ONOFF_SET_UNACK;
     common.model = onoff_client.model;
+
     common.ctx.net_idx = ESP_BLE_MESH_KEY_PRIMARY;
     common.ctx.app_idx = 0;
-    common.ctx.addr = 0xFFFF;
+    common.ctx.addr = 0x0005;
     common.ctx.send_ttl = 3;
     common.ctx.send_rel = false;
+
     common.msg_timeout = 0;
     common.msg_role = ROLE_NODE;
 
     set.onoff_set.op_en = false;
     set.onoff_set.onoff = onoff;
-    set.onoff_set.tid = 0;
+    set.onoff_set.tid = switch_tid++;
 
-    if (esp_ble_mesh_generic_client_set_state(&common, &set) != ESP_OK)
-    {
-        ESP_LOGE(TAG, "appble_set_switch failed");
+    ESP_LOGI(TAG, "Gateway sending Switch command: %s",
+             onoff ? "ON" : "OFF");
+
+    esp_err_t err = esp_ble_mesh_generic_client_set_state(
+        &common, &set
+    );
+
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "Gateway command failed: %s",
+                 esp_err_to_name(err));
         return;
     }
+
+    ESP_LOGI(TAG, "Switch command submitted successfully");
 }
 
 static void generic_client_cb(esp_ble_mesh_generic_client_cb_event_t event,
@@ -127,9 +141,14 @@ void init_ble(appble_attn_cbs_t cbs)
         ESP_LOGE(TAG, "Failed to initialize mesh stack");
         return;
     }
+
+    ESP_LOGI(TAG, "BLE Mesh initialized successfully");
+
     if (esp_ble_mesh_node_prov_enable(ESP_BLE_MESH_PROV_ADV | ESP_BLE_MESH_PROV_GATT) != ESP_OK)
     {
         ESP_LOGE(TAG, "Failed to enable mesh node");
         return;
     }
+
+    ESP_LOGI(TAG, "Gateway provisioning enabled");
 }

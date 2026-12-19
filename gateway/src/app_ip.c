@@ -1,6 +1,7 @@
 
 #include "app_ip.h"
 
+#include "wifi_credentials.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "esp_system.h"
@@ -78,6 +79,6 @@ void appip_connect_wifi(connect_wifi_params_t p)
     esp_wifi_init(&cfg);
     esp_wifi_set_ps(WIFI_PS_MIN_MODEM);
     esp_wifi_set_mode(WIFI_MODE_STA);
-    esp_wifi_set_config(ESP_IF_WIFI_STA, &wifi_config);
+    esp_wifi_set_config(WIFI_IF_STA, &wifi_config);
     esp_wifi_start();
 }
