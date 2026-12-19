@@ -194,4 +194,4 @@ The network is configured using the nRF Mesh mobile application. The nodes requi
 
 ---
 
-*Developed as an academic project for BCA152.*
+*Developed as an academic laboratory for BCA152.*
